@@ -1,7 +1,6 @@
 package com.silverpalace.coffee
 
 import android.graphics.BitmapFactory
-import android.util.Base64
 import org.json.JSONObject
 import org.opencv.android.Utils
 import org.opencv.core.Core
@@ -17,6 +16,9 @@ class TemplateStore(val refW: Int, val refH: Int) {
     private val images = HashMap<String, Mat>()
     private val searchRois = HashMap<String, DoubleArray>()
     private val scaledCache = HashMap<String, Mat>()
+
+    /** Templates shipped at capture-frame scale (1386x638): used as-is, never resized. */
+    private val frameSized = setOf("peak", "peakstart", "done", "rating")
 
     fun loadTemplates(assets: android.content.res.AssetManager) {
         val names = assets.list("templates") ?: emptyArray()
@@ -45,6 +47,7 @@ class TemplateStore(val refW: Int, val refH: Int) {
 
     fun scaled(key: String, fw: Int, fh: Int): Mat? {
         val src = images[key] ?: return null
+        if (key in frameSized) return src
         val ck = key + ":" + fw + "x" + fh
         scaledCache[ck]?.let { return it }
         val tw = src.cols()
