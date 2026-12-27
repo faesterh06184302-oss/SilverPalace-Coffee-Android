@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare assets (upstream templates + extra peak templates)
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/up.zip https://github.com/HaotianZhu296/SilverPalace-Coffee-Mobile/archive/refs/heads/main.zip
+          unzip -q /tmp/up.zip -d /tmp/up
+          SRC=$(ls -d /tmp/up/SilverPalace-Coffee-Mobile-*/templates/mobile | head -1)
+          mkdir -p app/src/main/assets/templates
+          cp "$SRC"/*.png app/src/main/assets/templates/
+          cp "$SRC"/rois.json app/src/main/assets/rois.json
+          for f in extra_templates/*.b64; do
+            n=$(basename "$f" .b64)
+            base64 -d "$f" > "app/src/main/assets/templates/$n.png"
+          done
+          ls app/src/main/assets/templates | wc -l
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: silverpalace-coffee-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
