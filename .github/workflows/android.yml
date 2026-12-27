@@ -12,10 +12,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare assets (upstream templates + extra peak templates)
+      - name: Prepare assets (upstream templates + extra templates)
         run: |
           set -euo pipefail
-          curl -sSL -o /tmp/up.zip https://github.com/HaotianZhu296/SilverPalace-Coffee-Mobile/archive/refs/heads/main.zip
+          curl -sSL --retry 3 -o /tmp/up.zip https://github.com/HaotianZhu296/SilverPalace-Coffee-Mobile/archive/refs/heads/main.zip
           unzip -q /tmp/up.zip -d /tmp/up
           SRC=$(ls -d /tmp/up/SilverPalace-Coffee-Mobile-*/templates/mobile | head -1)
           mkdir -p app/src/main/assets/templates
@@ -25,6 +25,7 @@ jobs:
             n=$(basename "$f" .b64)
             base64 -d "$f" > "app/src/main/assets/templates/$n.png"
           done
+          cat extra_templates/peak_parts/peak_part* | base64 -d > app/src/main/assets/templates/peak.png
           ls app/src/main/assets/templates | wc -l
 
       - name: Set up JDK 17
